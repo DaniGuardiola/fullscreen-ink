@@ -8,7 +8,7 @@ const has = (arg: string): boolean => process.argv.includes(arg);
 function App(): ReactNode {
   const { exit } = useApp();
   const { height, width } = useScreenSize();
-  const [broken, setBroken] = useState(false);
+  const [broken, setBroken] = useState(has("--broken"));
   useInput((input) => {
     if (input === "q") exit();
     if (input === "v") exit("a value");
@@ -58,7 +58,9 @@ const app = withFullScreen(
 await app.start();
 if (!has("--no-wait")) {
   try {
-    const value = await app.waitUntilExit();
+    const value = await (
+      has("--wait-instance") ? app.instance : app
+    ).waitUntilExit();
     console.log("exited:", value);
   } catch (error) {
     console.log("failed:", (error as Error).message);

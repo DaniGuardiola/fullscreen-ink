@@ -124,13 +124,36 @@ test.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
   },
 );
 
-test("exit(error) does not crash an app that nobody waits for", async () => {
-  const app = new TerminalApp(["--no-wait"]);
+test.each([
+  ["exit(error)", "e", "exit error"],
+  ["an error while rendering", "r", "render error"],
+])(
+  "shows %s after giving the terminal back, if nobody waits for the app",
+  async (_, key, message) => {
+    const app = new TerminalApp(["--no-wait"]);
+    await app.shows("ready");
+    app.type(key);
+
+    expect(await app.exited()).toBe(1);
+    expect(app.buffer).toBe("normal");
+    expect(app.lines).toContain(`Error: ${message}`);
+  },
+);
+
+test("rejects instance.waitUntilExit() without crashing", async () => {
+  const app = new TerminalApp(["--wait-instance"]);
   await app.shows("ready");
   app.type("e");
 
   expect(await app.exited()).toBe(0);
-  expect(app.lines).toEqual(["before"]);
+  expect(app.lines).toEqual(["before", "failed: exit error"]);
+});
+
+test("rejects waitUntilExit() after an error in the first render", async () => {
+  const app = new TerminalApp(["--broken"]);
+
+  expect(await app.exited()).toBe(0);
+  expect(app.lines).toEqual(["before", "failed: render error"]);
 });
 
 test("prints and quits by itself when piped from a terminal", async () => {

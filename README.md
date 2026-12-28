@@ -6,7 +6,7 @@ Make your [Ink](https://github.com/vadimdemedes/ink) app fill the terminal, and 
 import { Box, Text } from "ink";
 import { withFullScreen } from "fullscreen-ink";
 
-const app = withFullScreen(
+withFullScreen(
   <Box
     flexGrow={1}
     borderStyle="round"
@@ -15,9 +15,7 @@ const app = withFullScreen(
   >
     <Text>Press Ctrl+C to exit</Text>
   </Box>,
-);
-await app.start();
-await app.waitUntilExit();
+).start();
 ```
 
 The border goes around the whole terminal and follows it when you resize the window. When the app exits, what was in the terminal before is back, like after closing `vim` or `less`.
@@ -55,7 +53,7 @@ const app = withFullScreen(<App />, { exitOnCtrlC: false });
 
 `waitUntilExit()` returns what you pass to `exit` from Ink's `useApp`. If the app exits with an error, or a component throws one, it throws that error.
 
-Always wait for it, even if you don't need the value. Otherwise, an error closes the app without a message and with exit code 0, as in Ink.
+You don't have to wait. If you don't, Node.js prints the error once the terminal is back, and exits with code 1.
 
 ```jsx
 import { Text, useApp, useInput } from "ink";

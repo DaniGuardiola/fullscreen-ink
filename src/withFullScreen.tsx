@@ -32,8 +32,7 @@ export function withFullScreen(
   const exitPromise = new Promise<unknown>((resolve) => {
     settleExit = resolve;
   });
-  // As in Ink, exiting with an error is fine if nobody calls waitUntilExit.
-  exitPromise.catch(() => {});
+  const waitUntilExit = () => exitPromise;
 
   async function start() {
     const fillsScreen = isTerminal(inkOptions?.stdout ?? process.stdout);
@@ -48,7 +47,11 @@ export function withFullScreen(
       await ink.waitUntilRenderFlush();
       ink.rerender(wrap(node));
     }
-    instance = { ...ink, rerender: (node) => ink.rerender(wrap(node)) };
+    instance = {
+      ...ink,
+      rerender: (node) => ink.rerender(wrap(node)),
+      waitUntilExit,
+    };
     settleExit(ink.waitUntilExit());
     await ink.waitUntilRenderFlush();
   }
@@ -61,6 +64,6 @@ export function withFullScreen(
       return instance;
     },
     start: () => (started ??= start()),
-    waitUntilExit: () => exitPromise,
+    waitUntilExit,
   };
 }
