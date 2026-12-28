@@ -36,9 +36,20 @@ function Panel({ children }: { children: ReactNode }): ReactNode {
   );
 }
 
+function NoInput({ rows }: { rows: number }): ReactNode {
+  return (
+    <Box flexDirection="column">
+      {Array.from({ length: rows }, (_, row) => (
+        <Text key={row}>row {row + 1}</Text>
+      ))}
+    </Box>
+  );
+}
+
 console.log("before");
+const rows = process.argv.find((arg) => arg.startsWith("--no-input-rows="));
 const app = withFullScreen(
-  process.argv.includes("--no-input") ? <Text>no input</Text> : <App />,
+  rows ? <NoInput rows={Number(rows.split("=")[1])} /> : <App />,
 );
 await app.start();
 if (!process.argv.includes("--no-wait")) {

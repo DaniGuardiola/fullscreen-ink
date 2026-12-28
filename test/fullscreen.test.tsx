@@ -98,12 +98,15 @@ test("exit(error) does not crash an app that nobody waits for", async () => {
   expect(app.lines).toEqual(["before"]);
 });
 
-test("works without a terminal if the app does not need input", () => {
-  const output = runWithoutTerminal("--no-input");
-  expect(output).toContain("no input");
-  expect(output).not.toContain("ERROR");
-  expect(output).not.toContain("\x1b");
-});
+test.each([1, 200])(
+  "prints all of the content, and only that, without a terminal: %d rows",
+  (rows) => {
+    const content = Array.from({ length: rows }, (_, row) => `row ${row + 1}`);
+    expect(runWithoutTerminal(`--no-input-rows=${rows}`)).toBe(
+      ["before", ...content, "exited: undefined", ""].join("\n"),
+    );
+  },
+);
 
 test("switches screens in the stdout from the options", async () => {
   const stdout = Object.assign(new PassThrough(), { isTTY: true });
