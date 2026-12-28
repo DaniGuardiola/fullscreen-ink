@@ -52,8 +52,10 @@ export function withFullScreen(
       rerender: (node) => ink.rerender(wrap(node)),
       waitUntilExit,
     };
-    settleExit(ink.waitUntilExit());
     await ink.waitUntilRenderFlush();
+    // Not earlier: if the app fails before start() resolves, nobody could have
+    // handled the error yet, and Node.js would exit.
+    settleExit(ink.waitUntilExit());
   }
 
   return {

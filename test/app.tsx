@@ -1,6 +1,6 @@
 // The app that runs in the pseudo terminal. Each key makes it do something.
 import { Box, Text, useApp, useInput } from "ink";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useScreenSize, withFullScreen } from "../src/index.ts";
 
 const has = (arg: string): boolean => process.argv.includes(arg);
@@ -22,6 +22,9 @@ function App(): ReactNode {
       });
     }
   });
+  useEffect(() => {
+    if (has("--early-error")) setImmediate(exit, new Error("early error"));
+  }, [exit]);
   if (broken) throw new Error("render error");
   return (
     <Panel>

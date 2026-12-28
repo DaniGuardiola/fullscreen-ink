@@ -149,11 +149,14 @@ test("rejects instance.waitUntilExit() without crashing", async () => {
   expect(app.lines).toEqual(["before", "failed: exit error"]);
 });
 
-test("rejects waitUntilExit() after an error in the first render", async () => {
-  const app = new TerminalApp(["--broken"]);
+test.each([
+  ["an error in the first render", "--broken", "render error"],
+  ["exit(error) before start() resolves", "--early-error", "early error"],
+])("rejects waitUntilExit() after %s", async (_, arg, message) => {
+  const app = new TerminalApp([arg]);
 
   expect(await app.exited()).toBe(0);
-  expect(app.lines).toEqual(["before", "failed: render error"]);
+  expect(app.lines).toEqual(["before", `failed: ${message}`]);
 });
 
 test("prints and quits by itself when piped from a terminal", async () => {
