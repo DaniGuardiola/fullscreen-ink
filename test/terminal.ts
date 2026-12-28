@@ -11,6 +11,19 @@ await Bun.build({
   target: "node",
 });
 
+const command = ["node", join(outdir, "app.js")];
+
+// Not the whole environment: in CI, Ink would act as if there was no terminal.
+const env = { PATH: process.env["PATH"], TERM: "xterm-256color" };
+
+/** Runs app.tsx with Node.js without a terminal, and returns what it prints. */
+export function runWithoutTerminal(...args: string[]): string {
+  return Bun.spawnSync([...command, ...args], {
+    env,
+    stdin: "ignore",
+  }).stdout.toString();
+}
+
 /** Runs app.tsx with Node.js in a real pseudo terminal, displayed by a terminal emulator. */
 export class TerminalApp {
   readonly #emulator = new Terminal({
@@ -23,9 +36,8 @@ export class TerminalApp {
   readonly #process: Bun.Subprocess;
 
   constructor() {
-    this.#process = Bun.spawn(["node", join(outdir, "app.js")], {
-      // Not the whole environment: in CI, Ink would act as if there was no terminal.
-      env: { PATH: process.env["PATH"], TERM: "xterm-256color" },
+    this.#process = Bun.spawn(command, {
+      env,
       terminal: {
         cols: 40,
         rows: 6,

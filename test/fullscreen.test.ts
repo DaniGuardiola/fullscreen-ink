@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TerminalApp } from "./terminal.ts";
+import { runWithoutTerminal, TerminalApp } from "./terminal.ts";
 
 function box(text: string, width: number, height: number): string[] {
   const inner = width - 2;
@@ -36,4 +36,10 @@ test.each([
   expect(await app.exited()).toBe(0);
   expect(app.buffer).toBe("normal");
   expect(app.lines).toEqual(["before", "after"]);
+});
+
+test("works without a terminal if the app does not need input", () => {
+  const output = runWithoutTerminal("--no-input");
+  expect(output).toContain("no input");
+  expect(output).not.toContain("ERROR");
 });

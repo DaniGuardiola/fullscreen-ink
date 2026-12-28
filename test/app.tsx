@@ -19,7 +19,9 @@ function App(): ReactNode {
 }
 
 console.log("before");
-const app = withFullScreen(<App />);
+const app = withFullScreen(
+  process.argv.includes("--no-input") ? <Text>no input</Text> : <App />,
+);
 await app.start();
 await app.waitUntilExit();
 console.log("after");
