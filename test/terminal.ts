@@ -35,8 +35,9 @@ export class TerminalApp {
   readonly #closed = Promise.withResolvers<void>();
   readonly #process: Bun.Subprocess;
 
-  constructor(...args: string[]) {
-    this.#process = Bun.spawn([...command, ...args], {
+  constructor(args: string[] = [], { piped }: { piped?: boolean } = {}) {
+    const pipe = piped ? ["sh", "-c", '"$@" | cat', "sh"] : [];
+    this.#process = Bun.spawn([...pipe, ...command, ...args], {
       env,
       terminal: {
         cols: 40,

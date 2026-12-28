@@ -29,7 +29,7 @@ test("fills the terminal, also after resizing it", async () => {
 });
 
 test("draws the first frame well if the cursor is not at the start of a line", async () => {
-  const app = new TerminalApp("--unfinished-line");
+  const app = new TerminalApp(["--unfinished-line"]);
   await app.shows("ready");
   expect(app.lines).toEqual(box("ready 40x6", 40, 6));
 
@@ -100,12 +100,25 @@ test.each(["SIGINT", "SIGTERM", "SIGHUP"] as const)(
 );
 
 test("exit(error) does not crash an app that nobody waits for", async () => {
-  const app = new TerminalApp("--no-wait");
+  const app = new TerminalApp(["--no-wait"]);
   await app.shows("ready");
   app.type("e");
 
   expect(await app.exited()).toBe(0);
   expect(app.lines).toEqual(["before"]);
+});
+
+test("prints and quits by itself when piped from a terminal", async () => {
+  const app = new TerminalApp(["--no-input-rows=3"], { piped: true });
+
+  expect(await app.exited()).toBe(0);
+  expect(app.lines).toEqual([
+    "before",
+    "row 1",
+    "row 2",
+    "row 3",
+    "exited: undefined",
+  ]);
 });
 
 test.each([1, 200])(

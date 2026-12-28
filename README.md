@@ -49,7 +49,7 @@ The second argument takes the same options as Ink's `render`:
 const app = withFullScreen(<App />, { exitOnCtrlC: false });
 ```
 
-`alternateScreen` is always on. As in Ink, it has no effect in CI or when the output is not a terminal. When the output goes to a file or a pipe, the app is as tall as its content.
+`alternateScreen` is always on. As in Ink, it has no effect in CI or when the output is not a terminal. When the output goes to a file or a pipe, the app is as tall as its content, and only stays open if something keeps it busy.
 
 ### Waiting for the app to exit
 
