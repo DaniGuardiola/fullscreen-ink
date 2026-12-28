@@ -28,6 +28,18 @@ test("fills the terminal, also after resizing it", async () => {
   await app.exited();
 });
 
+test("stays fullscreen and running after instance.rerender()", async () => {
+  const app = new TerminalApp();
+  await app.shows("ready");
+  app.type("n");
+  await app.shows("new content");
+  expect(app.buffer).toBe("alternate");
+  expect(app.lines).toEqual(box("new content", 40, 6));
+
+  app.type("\x03");
+  await app.exited();
+});
+
 test.each([
   ["exit()", "q", "exited: undefined"],
   ["exit(value)", "v", "exited: a value"],

@@ -13,6 +13,7 @@ function App(): ReactNode {
     if (input === "e") exit(new Error("exit error"));
     if (input === "r") setBroken(true);
     if (input === "p") process.exit(3);
+    if (input === "n") app.instance.rerender(<Panel>new content</Panel>);
     if (input === "u") {
       setTimeout(() => {
         throw new Error("uncaught error");
@@ -21,10 +22,16 @@ function App(): ReactNode {
   });
   if (broken) throw new Error("render error");
   return (
+    <Panel>
+      ready {width}x{height}
+    </Panel>
+  );
+}
+
+function Panel({ children }: { children: ReactNode }): ReactNode {
+  return (
     <Box flexGrow={1} borderStyle="round">
-      <Text>
-        ready {width}x{height}
-      </Text>
+      <Text>{children}</Text>
     </Box>
   );
 }
