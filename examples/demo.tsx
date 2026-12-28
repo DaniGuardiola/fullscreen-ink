@@ -1,7 +1,7 @@
 import { Box, Text, useApp } from "ink";
 import { useEffect, useState } from "react";
 
-import { withFullScreen } from "./withFullScreen.js";
+import { withFullScreen } from "../src/index.ts";
 
 function DemoApp() {
   const [state, setState] = useState<"hello" | "goodbye">("hello");

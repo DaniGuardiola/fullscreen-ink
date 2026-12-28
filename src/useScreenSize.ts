@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
  * Returns an up to date screen size object with `height` and `width` properties
  * that reflect the current size of the terminal (rows and columns in stdout).
  */
-export function useScreenSize() {
+export function useScreenSize(): { height: number; width: number } {
   const { stdout } = useStdout();
   const getSize = useCallback(
     () => ({ height: stdout.rows, width: stdout.columns }),
