@@ -14,6 +14,12 @@ function box(text: string, width: number, height: number): string[] {
   ];
 }
 
+function record(stdout: PassThrough): () => string {
+  let output = "";
+  stdout.on("data", (data) => (output += data));
+  return () => output;
+}
+
 test("fills the terminal, also after resizing it", async () => {
   const app = new TerminalApp();
   await app.shows("ready 40x6");
@@ -28,14 +34,33 @@ test("fills the terminal, also after resizing it", async () => {
   await app.exited();
 });
 
-test("draws the first frame well if the cursor is not at the start of a line", async () => {
-  const app = new TerminalApp(["--unfinished-line"]);
-  await app.shows("ready");
-  expect(app.lines).toEqual(box("ready 40x6", 40, 6));
+test.each([[[]], [["--concurrent"]]])(
+  "draws the first frame well if the cursor is not at the start of a line %p",
+  async (args) => {
+    const app = new TerminalApp(["--unfinished-line", ...args]);
+    await app.shows("ready");
+    expect(app.lines).toEqual(box("ready 40x6", 40, 6));
 
-  app.type("q");
-  await app.exited();
-  expect(app.lines).toEqual(["before", "Loadingexited: undefined"]);
+    app.type("q");
+    await app.exited();
+    expect(app.lines).toEqual(["before", "Loadingexited: undefined"]);
+  },
+);
+
+test("start() resolves when the app is drawn, and starts it only once", async () => {
+  const stdout = Object.assign(new PassThrough(), { isTTY: true });
+  const app = withFullScreen(<Text>hello</Text>, {
+    stdout,
+    interactive: true,
+    maxFps: 0.1,
+  });
+  const output = record(stdout);
+  const started = app.start();
+  expect(app.start()).toBe(started);
+  await started;
+
+  expect(output()).toContain("hello");
+  app.instance.unmount();
 });
 
 test("stays fullscreen and running after instance.rerender()", async () => {
@@ -143,6 +168,19 @@ test("switches screens in the stdout from the options", async () => {
   expect(output).toContain("\x1b[?1049l");
 });
 
+test("does not fit the content to a stdout that is not a terminal", async () => {
+  const stdout = Object.assign(new PassThrough(), { rows: 2, columns: 40 });
+  const app = withFullScreen(<Text>{"1\n2\n3"}</Text>, {
+    stdout,
+    debug: true,
+  });
+  const output = record(stdout);
+  await app.start();
+
+  expect(output()).toStartWith("1\n2\n3");
+  app.instance.unmount();
+});
+
 test("takes a stream instead of options, like Ink", async () => {
   const stdout = new PassThrough();
   const app = withFullScreen(<Text>hello</Text>, stdout);
@@ -154,5 +192,5 @@ test("takes a stream instead of options, like Ink", async () => {
 });
 
 test("has no Ink instance before starting", () => {
-  expect(() => withFullScreen(null).instance).toThrow("Call start()");
+  expect(() => withFullScreen(null).instance).toThrow("Await start()");
 });

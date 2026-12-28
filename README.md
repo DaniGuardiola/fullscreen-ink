@@ -77,7 +77,7 @@ console.log(`You pressed ${answer}`);
 
 ### The Ink instance
 
-After `start()`, `instance` has what Ink's `render` returns. Content passed to `rerender` is fullscreen too:
+Once `start()` resolves, `instance` has what Ink's `render` returns. Content passed to `rerender` is fullscreen too:
 
 ```jsx
 const app = withFullScreen(<App />);

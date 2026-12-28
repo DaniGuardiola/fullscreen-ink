@@ -3,6 +3,8 @@ import { Box, Text, useApp, useInput } from "ink";
 import { type ReactNode, useState } from "react";
 import { useScreenSize, withFullScreen } from "../src/index.ts";
 
+const has = (arg: string): boolean => process.argv.includes(arg);
+
 function App(): ReactNode {
   const { exit } = useApp();
   const { height, width } = useScreenSize();
@@ -47,13 +49,14 @@ function NoInput({ rows }: { rows: number }): ReactNode {
 }
 
 console.log("before");
-if (process.argv.includes("--unfinished-line")) process.stdout.write("Loading");
+if (has("--unfinished-line")) process.stdout.write("Loading");
 const rows = process.argv.find((arg) => arg.startsWith("--no-input-rows="));
 const app = withFullScreen(
   rows ? <NoInput rows={Number(rows.split("=")[1])} /> : <App />,
+  { concurrent: has("--concurrent") },
 );
 await app.start();
-if (!process.argv.includes("--no-wait")) {
+if (!has("--no-wait")) {
   try {
     const value = await app.waitUntilExit();
     console.log("exited:", value);

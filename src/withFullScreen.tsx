@@ -3,14 +3,15 @@ import { Box, type Instance, render } from "ink";
 import type { ReactNode } from "react";
 
 import { FullScreenBox } from "./FullScreenBox.js";
+import { isTerminal } from "./isTerminal.js";
 
 interface FullScreenApp {
   /**
    * The Ink instance, with a `rerender` that keeps the new content fullscreen.
-   * Only available after calling `start`.
+   * Only available once `start` resolves.
    */
   readonly instance: Instance;
-  /** Takes over the terminal and renders the app. */
+  /** Takes over the terminal, and resolves when the app is on the screen. */
   start: () => Promise<void>;
   /**
    * Resolves with the value passed to Ink's `exit`, or rejects if the app
@@ -24,7 +25,9 @@ export function withFullScreen(
   options?: Parameters<typeof render>[1],
 ): FullScreenApp {
   const wrap = (node: ReactNode) => <FullScreenBox>{node}</FullScreenBox>;
+  const inkOptions = options instanceof Stream ? { stdout: options } : options;
   let instance: Instance | undefined;
+  let started: Promise<void> | undefined;
   let settleExit!: (exit: Promise<unknown>) => void;
   const exitPromise = new Promise<unknown>((resolve) => {
     settleExit = resolve;
@@ -32,28 +35,32 @@ export function withFullScreen(
   // As in Ink, exiting with an error is fine if nobody calls waitUntilExit.
   exitPromise.catch(() => {});
 
+  async function start() {
+    const fillsScreen = isTerminal(inkOptions?.stdout ?? process.stdout);
+    // Ink draws its first frame wherever the cursor is, which cuts the top of
+    // the app if that is not the start of a line. Drawing two empty lines first
+    // makes it go back to the start of a line for the app.
+    const ink = render(fillsScreen ? <Box height={2} /> : wrap(node), {
+      ...inkOptions,
+      alternateScreen: true,
+    });
+    if (fillsScreen) {
+      await ink.waitUntilRenderFlush();
+      ink.rerender(wrap(node));
+    }
+    instance = { ...ink, rerender: (node) => ink.rerender(wrap(node)) };
+    settleExit(ink.waitUntilExit());
+    await ink.waitUntilRenderFlush();
+  }
+
   return {
     get instance() {
       if (!instance) {
-        throw new Error("Call start() before using the Ink instance");
+        throw new Error("Await start() before using the Ink instance");
       }
       return instance;
     },
-    start() {
-      if (!instance) {
-        // Ink draws its first frame wherever the cursor is, which cuts the top
-        // of the app if that is not the start of a line. Drawing two empty lines
-        // first makes it go back to the start of a line for the app.
-        const ink = render(<Box height={2} />, {
-          ...(options instanceof Stream ? { stdout: options } : options),
-          alternateScreen: true,
-        });
-        ink.rerender(wrap(node));
-        instance = { ...ink, rerender: (node) => ink.rerender(wrap(node)) };
-        settleExit(ink.waitUntilExit());
-      }
-      return Promise.resolve();
-    },
+    start: () => (started ??= start()),
     waitUntilExit: () => exitPromise,
   };
 }
