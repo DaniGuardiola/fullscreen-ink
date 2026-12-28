@@ -49,6 +49,8 @@ const app = withFullScreen(<App />, { exitOnCtrlC: false });
 
 `alternateScreen` is always on. As in Ink, it has no effect in CI or when the output is not a terminal. When the output goes to a file or a pipe, the app is as tall as its content, and only stays open if something keeps it busy.
 
+If you pass your own `stdout`, such as a socket, it needs `isTTY: true`, `rows` and `columns` to count as a terminal.
+
 ### Waiting for the app to exit
 
 `waitUntilExit()` returns what you pass to `exit` from Ink's `useApp`. If the app exits with an error, or a component throws one, it throws that error.
