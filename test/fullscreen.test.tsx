@@ -28,6 +28,16 @@ test("fills the terminal, also after resizing it", async () => {
   await app.exited();
 });
 
+test("draws the first frame well if the cursor is not at the start of a line", async () => {
+  const app = new TerminalApp("--unfinished-line");
+  await app.shows("ready");
+  expect(app.lines).toEqual(box("ready 40x6", 40, 6));
+
+  app.type("q");
+  await app.exited();
+  expect(app.lines).toEqual(["before", "Loadingexited: undefined"]);
+});
+
 test("stays fullscreen and running after instance.rerender()", async () => {
   const app = new TerminalApp();
   await app.shows("ready");

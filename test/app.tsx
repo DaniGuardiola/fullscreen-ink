@@ -47,6 +47,7 @@ function NoInput({ rows }: { rows: number }): ReactNode {
 }
 
 console.log("before");
+if (process.argv.includes("--unfinished-line")) process.stdout.write("Loading");
 const rows = process.argv.find((arg) => arg.startsWith("--no-input-rows="));
 const app = withFullScreen(
   rows ? <NoInput rows={Number(rows.split("=")[1])} /> : <App />,

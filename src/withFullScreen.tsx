@@ -1,5 +1,5 @@
 import { Stream } from "node:stream";
-import { type Instance, render } from "ink";
+import { Box, type Instance, render } from "ink";
 import type { ReactNode } from "react";
 
 import { FullScreenBox } from "./FullScreenBox.js";
@@ -41,10 +41,14 @@ export function withFullScreen(
     },
     start() {
       if (!instance) {
-        const ink = render(wrap(node), {
+        // Ink draws its first frame wherever the cursor is, which cuts the top
+        // of the app if that is not the start of a line. Drawing two empty lines
+        // first makes it go back to the start of a line for the app.
+        const ink = render(<Box height={2} />, {
           ...(options instanceof Stream ? { stdout: options } : options),
           alternateScreen: true,
         });
+        ink.rerender(wrap(node));
         instance = { ...ink, rerender: (node) => ink.rerender(wrap(node)) };
         settleExit(ink.waitUntilExit());
       }
