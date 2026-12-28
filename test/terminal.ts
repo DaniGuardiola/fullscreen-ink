@@ -35,8 +35,8 @@ export class TerminalApp {
   readonly #closed = Promise.withResolvers<void>();
   readonly #process: Bun.Subprocess;
 
-  constructor() {
-    this.#process = Bun.spawn(command, {
+  constructor(...args: string[]) {
+    this.#process = Bun.spawn([...command, ...args], {
       env,
       terminal: {
         cols: 40,
@@ -83,10 +83,15 @@ export class TerminalApp {
     this.#process.terminal?.resize(cols, rows);
   }
 
-  async exited(): Promise<number> {
+  kill(signal: NodeJS.Signals): void {
+    this.#process.kill(signal);
+  }
+
+  /** Resolves with the exit code, or the signal that ended the app. */
+  async exited(): Promise<number | string> {
     const code = await this.#process.exited;
     await this.#closed.promise;
     await new Promise<void>((resolve) => this.#emulator.write("", resolve));
-    return code;
+    return this.#process.signalCode ?? code;
   }
 }
