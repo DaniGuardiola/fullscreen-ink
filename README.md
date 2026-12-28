@@ -1,97 +1,120 @@
 # fullscreen-ink
 
-Create responsive, full-screen Ink terminal apps.
+Make your [Ink](https://github.com/vadimdemedes/ink) app fill the terminal, and give the terminal back when it exits.
+
+```jsx
+import { Box, Text } from "ink";
+import { withFullScreen } from "fullscreen-ink";
+
+const app = withFullScreen(
+  <Box
+    flexGrow={1}
+    borderStyle="round"
+    alignItems="center"
+    justifyContent="center"
+  >
+    <Text>Press Ctrl+C to exit</Text>
+  </Box>,
+);
+await app.start();
+await app.waitUntilExit();
+```
+
+The border goes around the whole terminal and follows it when you resize the window. When the app exits, what was in the terminal before is back, like after closing `vim` or `less`.
+
+## Install
+
+```sh
+npm install fullscreen-ink ink react
+```
+
+It needs Ink 7 or later, React 19.2 or later and Node.js 22.12 or later.
+
+## Do you need this?
+
+Ink 7 and later can already switch to a separate screen and back, with `render(<App />, { alternateScreen: true })`. This package uses that option, and adds two things:
+
+- Your app gets the size of the terminal, so `flexGrow`, `justifyContent` and the like work on the whole screen. With only `alternateScreen`, it is as tall as its content.
+- It stays open until you exit. Without it, Ink quits right away if nothing keeps the app busy, such as `useInput` or a timer.
+
+If you don't need those, use the option from Ink.
 
 ## Usage
 
-```bash
-npm i fullscreen-ink
-```
+### Options
+
+The second argument takes the same options as Ink's `render`:
 
 ```jsx
+const app = withFullScreen(<App />, { exitOnCtrlC: false });
+```
+
+`alternateScreen` is always on. As in Ink, it has no effect in CI or when the output is not a terminal. When the output goes to a file or a pipe, the app is as tall as its content.
+
+### Waiting for the app to exit
+
+`waitUntilExit()` returns what you pass to `exit` from Ink's `useApp`. If the app exits with an error, or a component throws one, it throws that error.
+
+Always wait for it, even if you don't need the value. Otherwise, an error closes the app without a message and with exit code 0, as in Ink.
+
+```jsx
+import { Text, useApp, useInput } from "ink";
 import { withFullScreen } from "fullscreen-ink";
 
-withFullScreen(<App />).start();
-```
+function Question() {
+  const { exit } = useApp();
+  useInput((input) => {
+    if (input === "y" || input === "n") exit(input);
+  });
+  return <Text>Continue? (y/n)</Text>;
+}
 
-The app will be full-screen and will resize responsively as the terminal window changes size. After the app is closed, the previous content of the terminal will be restored.
-
-### Ink `render` options
-
-You can pass any options that Ink's `render` function accepts to `withFullScreen`:
-
-```jsx
-withFullScreen(<App />, { exitOnCtrlC: false }).start();
+const app = withFullScreen(<Question />);
+await app.start();
+const answer = await app.waitUntilExit();
+console.log(`You pressed ${answer}`);
 ```
 
 ### The Ink instance
 
-If you need the Ink "instance" (normally returned from Ink's `render` function), you can access it through the `instance` property of the object returned from `withFullScreen`:
+After `start()`, `instance` has what Ink's `render` returns. Content passed to `rerender` is fullscreen too:
 
 ```jsx
-const ink = withFullScreen(<App />);
-// ...
-ink.instance.rerender(<SomethingElse />);
+const app = withFullScreen(<App />);
+await app.start();
+app.instance.rerender(<SomethingElse />);
 ```
 
-If you access it, keep in mind that due to how `fullscreen-ink` works, there might be a race condition unless you wait for the `start` method to resolve. For example:
+### The size of the terminal
+
+`useScreenSize` returns the current size, and updates when it changes:
 
 ```jsx
-const ink = withFullScreen(<App />);
-await ink.start();
-ink.instance.rerender(<SomethingElse />);
-```
-
-### Waiting for the app to exit
-
-Instead of calling `waitUntilExit` on the Ink instance, you must use the `waitUntilExit` property of the object:
-
-```jsx
-const ink = withFullScreen(<App />);
-// ...
-await ink.waitUntilExit();
-// do something after the app has closed
-```
-
-### Exiting the app
-
-If you use a method like `process.exit` to close the app, the terminal will likely be left in a weird state. Instead, you should use the `exit` method of Ink's `useApp`:
-
-```js
-import { useApp } from "ink";
-
-// somewhere in a component
-const app = useApp();
-app.exit();
-```
-
-### Obtaining the screen size
-
-The hook used under the hood to obtain the screen size is `useScreenSize`, which returns an object with `height` and `width` properties that reflect the current size of the terminal (rows and columns in stdout). If you have an advanced use case, it is also available for direct use:
-
-```js
+import { Text } from "ink";
 import { useScreenSize } from "fullscreen-ink";
 
-function MyComponent() {
+function Size() {
   const { height, width } = useScreenSize();
-  // use height and width as needed
+  return (
+    <Text>
+      {width} columns, {height} rows
+    </Text>
+  );
 }
 ```
 
-## How it works
+### Only the box
 
-Full screen is achieved through the combination of two things:
+`withFullScreen` puts your app inside a `FullScreenBox`, an Ink `Box` with the size of the terminal. You can also render it yourself. It takes the same props as `Box`:
 
-### Alternate screen buffer
+```jsx
+import { render } from "ink";
+import { FullScreenBox } from "fullscreen-ink";
 
-When the app starts, the terminal is switched to the alternate screen buffer. This means that the app will be the only thing visible in the terminal. When the app is closed, the previous content of the terminal will be restored.
-
-This is similar to what happens when you run popular terminal apps like `vim` or `less` in the terminal.
-
-### FullScreenBox component
-
-The `FullScreenBox` component is a simple Ink component that fills the entire terminal window. This is achieved by accessing the terminal's size through Ink's `useStdout` hook and rendering a box with the same dimensions. The size is updated on `resize` events, so the box will always fill the terminal window throughout its lifetime.
-
-This component is automatically added to the root of the app when you use `withFullScreen`. If you need a custom layout (e.g. you want to add a border around the whole app), you can simply create an Ink `<Box />` with flex-grow at the root of your app and it will fill the entire terminal window.
-
-You can also use the component directly without `withFullScreen`, but you will have to handle the alternate screen buffer (if you want it) yourself. The component has the same API as Ink's `Box` component, except that it defaults to the `width` and `height` values that match the terminal window.
+render(
+  <FullScreenBox flexDirection="column">
+    <App />
+  </FullScreenBox>,
+  { alternateScreen: true },
+);
+```
